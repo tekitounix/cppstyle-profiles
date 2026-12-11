@@ -64,10 +64,40 @@ if ! rg --quiet '^HeaderFilterRegex: "\.\*"$' \
   exit 1
 fi
 
-if ! rg -q "readability-identifier-naming.PrivateMemberSuffix.*value: ''" \
-  "$case_dir/.cppstyle/generated/clang-tidy/host/.clang-tidy"; then
-  echo "missing no-trailing-member-suffix naming policy" >&2
+host_tidy="$case_dir/.cppstyle/generated/clang-tidy/host/.clang-tidy"
+
+# A leading or trailing underscore is refused by the case style of the kind
+# itself. An affix option — an empty one too — gives its kind (PrivateMember,
+# …) a style of its own that has no case, and the check then stops looking at
+# MemberCase for those members (measured with clang-tidy 22.1.8 and 23.1.7).
+# So no affix option is stated.
+if ! rg -q "readability-identifier-naming.MemberCase', value: 'lower_case'" "$host_tidy"; then
+  echo "missing member case policy" >&2
   exit 1
+fi
+if rg -n "readability-identifier-naming\.[A-Za-z]*(Prefix|Suffix)'" "$host_tidy"; then
+  echo "an affix option takes the member case away from its kind" >&2
+  exit 1
+fi
+
+# A part designator of the schematic (R97, C18, Q8) keeps its spelling.
+for kind in ConstexprVariable GlobalVariable Member Parameter StaticVariable Variable; do
+  if ! rg -q -F "readability-identifier-naming.${kind}IgnoredRegexp', value: '^[A-Z]{1,3}[0-9]+[A-Za-z]?\$'" \
+    "$host_tidy"; then
+    echo "missing part designator exemption for $kind" >&2
+    exit 1
+  fi
+done
+
+# The names `cppstyle fix --write` gives travel in the generated file. A
+# cppstyle without verified renames resolves the profile and leaves them out.
+if "$cppstyle_bin" capabilities 2>/dev/null | rg -q '"verified_rename_v1": *true'; then
+  if ! rg -q '^# rename: .*"match":"k\(\[A-Z\]\[A-Za-z0-9\]\*\)"' "$host_tidy"; then
+    echo "missing the k-prefix rename" >&2
+    exit 1
+  fi
+else
+  echo "note: this cppstyle has no verified renames; the rename entries were not checked" >&2
 fi
 
 for target in stm32 rp235x wasm; do

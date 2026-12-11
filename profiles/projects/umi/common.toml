@@ -110,10 +110,48 @@ severity = "warning"
 [rules."cpp.modernize.all".options]
 disabled_checks = ["modernize-use-trailing-return-type", "modernize-use-std-print", "modernize-return-braced-init-list"]
 
+# 名前の形は種類ごとに 1 つ。
+# - 回路図の部品番号 (R97、C18、Q8、IC12、D26A) は、その綴りのまま変数・定数・member・
+#   引数の名前にできる。
+# - 前後の `_` は、種類の形 (lower_case など) が違反として報告する。
+# - 接頭辞・接尾辞の option は書かない。空の値でも、書いた種類 (PrivateMember など) に
+#   形を持たない style を与え、その member には MemberCase が当たらなくなる
+#   (clang-tidy 22.1.8 と 23.1.7 で実測)。
+# - `k` で始まる CamelCase の定数・列挙子 (`kGain`) は形の違反になる。`cppstyle fix --write`
+#   は下の `renames` で `Gain` に直し、続けて種類の形 (定数は `gain`、列挙子は `GAIN`) に
+#   直す。
 [rules."cpp.naming.identifiers"]
 enabled = true
 [rules."cpp.naming.identifiers".options]
-check_options = { ClassCase = "CamelCase", ConceptCase = "CamelCase", ConstexprVariableCase = "lower_case", EnumCase = "CamelCase", EnumConstantCase = "UPPER_CASE", FunctionCase = "lower_case", GlobalVariableCase = "lower_case", MemberCase = "lower_case", MemberPrefix = "", MemberSuffix = "", MethodCase = "lower_case", MethodIgnoredRegexp = "^(operator|~).*", NamespaceCase = "lower_case", ParameterCase = "lower_case", PrivateMemberPrefix = "", PrivateMemberSuffix = "", ProtectedMemberPrefix = "", ProtectedMemberSuffix = "", PublicMemberPrefix = "", PublicMemberSuffix = "", ScopedEnumConstantCase = "UPPER_CASE", StaticVariableCase = "lower_case", StructCase = "CamelCase", StructIgnoredRegexp = "^([A-Z][A-Z0-9_]*|promise_type|.*_t)$", TypeAliasCase = "CamelCase", TypeAliasIgnoredRegexp = "^([A-Z][A-Z0-9_]*|.*_t|type|value_type)$", TypeCase = "CamelCase", VariableCase = "lower_case" }
+renames = [
+    { kinds = ["ConstexprVariable", "EnumConstant", "GlobalVariable", "Member", "ScopedEnumConstant", "StaticVariable", "Variable"], match = "k([A-Z][A-Za-z0-9]*)", to = "${1}" },
+]
+[rules."cpp.naming.identifiers".options.check_options]
+ClassCase = "CamelCase"
+ConceptCase = "CamelCase"
+ConstexprVariableCase = "lower_case"
+ConstexprVariableIgnoredRegexp = "^[A-Z]{1,3}[0-9]+[A-Za-z]?$"
+EnumCase = "CamelCase"
+EnumConstantCase = "UPPER_CASE"
+FunctionCase = "lower_case"
+GlobalVariableCase = "lower_case"
+GlobalVariableIgnoredRegexp = "^[A-Z]{1,3}[0-9]+[A-Za-z]?$"
+MemberCase = "lower_case"
+MemberIgnoredRegexp = "^[A-Z]{1,3}[0-9]+[A-Za-z]?$"
+MethodCase = "lower_case"
+MethodIgnoredRegexp = "^(operator|~).*"
+NamespaceCase = "lower_case"
+ParameterCase = "lower_case"
+ParameterIgnoredRegexp = "^[A-Z]{1,3}[0-9]+[A-Za-z]?$"
+ScopedEnumConstantCase = "UPPER_CASE"
+StaticVariableCase = "lower_case"
+StaticVariableIgnoredRegexp = "^[A-Z]{1,3}[0-9]+[A-Za-z]?$"
+StructCase = "CamelCase"
+StructIgnoredRegexp = "^([A-Z][A-Z0-9_]*|promise_type|.*_t)$"
+TypeAliasCase = "CamelCase"
+TypeAliasIgnoredRegexp = "^([A-Z][A-Z0-9_]*|.*_t|type|value_type)$"
+VariableCase = "lower_case"
+VariableIgnoredRegexp = "^[A-Z]{1,3}[0-9]+[A-Za-z]?$"
 
 [rules."cpp.performance.all"]
 enabled = true
