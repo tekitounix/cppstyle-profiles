@@ -80,6 +80,26 @@ if rg -n "readability-identifier-naming\.[A-Za-z]*(Prefix|Suffix)'" "$host_tidy"
   exit 1
 fi
 
+# A part designator of the schematic (R97, C18, Q8) keeps its spelling.
+for kind in ConstexprVariable GlobalVariable Member Parameter StaticVariable Variable; do
+  if ! rg -q -F "readability-identifier-naming.${kind}IgnoredRegexp', value: '^[A-Z]{1,3}[0-9]+[A-Za-z]?\$'" \
+    "$host_tidy"; then
+    echo "missing part designator exemption for $kind" >&2
+    exit 1
+  fi
+done
+
+# The names `cppstyle fix --write` gives travel in the generated file. A
+# cppstyle without verified renames resolves the profile and leaves them out.
+if "$cppstyle_bin" capabilities 2>/dev/null | rg -q '"verified_rename_v1": *true'; then
+  if ! rg -q '^# rename: .*"match":"k\(\[A-Z\]\[A-Za-z0-9\]\*\)"' "$host_tidy"; then
+    echo "missing the k-prefix rename" >&2
+    exit 1
+  fi
+else
+  echo "note: this cppstyle has no verified renames; the rename entries were not checked" >&2
+fi
+
 for target in stm32 rp235x wasm; do
   cmp "$case_dir/.cppstyle/generated/clang-format/host/style.yaml" \
     "$case_dir/.cppstyle/generated/clang-format/$target/style.yaml"
